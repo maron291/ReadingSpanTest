@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+<meta charset="UTF-8">
+<title>リーディングスパンテスト</title>
+
+<style>
+html, body{
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    font-family:sans-serif;
+}
+
+.forms-container{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    border:none;
+    z-index:1;
+}
+
+.overlay{
+    position:fixed;
+    inset:0;
+    background:#fff;
+    z-index:9999;
+
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+
+    padding:20px;
+    box-sizing:border-box;
+    text-align:center;
+}
+
+.hidden{
+    display:none !important;
+}
+
+.instruction-text{
+    max-width:700px;
+    text-align:left;
+    line-height:1.8;
+    font-size:18px;
+}
+
+.timer{
+    margin-top:30px;
+    font-size:28px;
+    font-weight:bold;
+    color:#d9534f;
+}
+
+button{
+    padding:15px 30px;
+    font-size:18px;
+    cursor:pointer;
+    border:none;
+    border-radius:5px;
+    background:#0078d4;
+    color:white;
+}
+
+button:hover{
+    background:#005fa3;
+}
+
+#nextBtn{
+    position:fixed;
+    right:20px;
+    bottom:20px;
+    z-index:10000;
+}
+
+.target{
+    text-decoration: underline;
+    text-decoration-color: red;
+    text-decoration-thickness: 3px;
+}
+</style>
+
+</head>
+
+<body>
+
+<iframe
+class="forms-container"
+src="https://forms.office.com/r/TMPdBWUPTB">
+</iframe>
+
+<!-- スタート画面 -->
+<div id="introArea" class="overlay">
+
+<h2>リーディングスパンテストへようこそ</h2>
+
+<div class="instruction-text">
+
+<p><strong>【手順】</strong></p>
+
+<ol>
+<li><span class='target'>文章の正誤判定と下線部の単語の記憶をしてください。</span></li>
+<li>分からないものは無理に解答欄を埋めず空欄のままでお願いします。</li>
+<li>次の問題に進むときは右下のボタンを押してください</li>
+<li>全部で40問あります。</li>
+<li>開始ボタンを押してください。</li>
+</ol>
+
+<p style="color:red;font-weight:bold;">
+※テスト開始後、自動で画面が切り替わります。
+</p>
+
+<div style="text-align:center;margin-top:30px;">
+<button onclick="startTest()">
+ログイン完了・テスト開始
+</button>
+</div>
+
+</div>
+
+</div>
+
+<!-- 問題画面 -->
+<div id="questionArea" class="overlay hidden">
+
+<h2 id="questionText"></h2>
+
+<div id="timerDisplay" class="timer">
+残り時間：--
+</div>
+
+</div>
+
+<button
+id="nextBtn"
+class="hidden"
+onclick="goToNextQuestion()">
+次の問題へ進む
+</button>
+
+<script>
+
+//===========================
+// 問題一覧
+//===========================
+
+const questions = [
+
+{
+text:"1.毎日<span class='target'>牛乳</span>を飲んでいるので、弟は以前より背が伸びてきた。",
+time:5
+},
+
+{
+text:"2.日曜日は<span class='target'>スマホ</span>を長時間見すぎたせいで、夕方には目がひどく疲れた。",
+time:5
+},
+
+{
+text:"3.<span class='target'>本</span>をたくさん読んでいるからか、彼はいつも走るのが速い。",
+time:5
+},
+
+{
+text:"4.<span class='target'>リモートワーク</span>が普及したことによって、郊外へ移住する会社員が増えている。",
+time:5
+},
+
+{
+text:"5.今年の夏は<span class='target'>猛暑</span>が続いた影響で、秋の野菜の価格が例年より高騰している。<br><br>6.新しい靴を買ったので、久しぶりに実家の犬の<span class='target'>鳴き声</span>を思い出しました。",
+time:10
+},
+
+{
+text:"7.スマートフォンの画面が割れてしまったため、昨日は<span class='target'>カレー</span>を食べた。<br><br>8.テストで満点を取ったからには、毎日欠かさず<span class='target'>早起き</span>をしなければならない。",
+time:10
+},
+
+{
+text:"9.明日は天気が崩れるそうなので、<span class='target'>部屋</span>の片付けを始める。<br><br>10.彼は<span class='target'>英語</span>が非常に堪能なため、入社1年目で海外事業部への配属が決まった。",
+time:10
+},
+
+{
+text:"11.<span class='target'>サボテン</span>は砂漠の植物なので、毎日水をやりすぎると根腐れを起こしてしまう。<br><br>12.熱心に受験勉強に励んだため、兄は第一志望の<span class='target'>大学</span>に見事合格した。",
+time:10
+},
+
+{
+text:"13.宿題がすべて終わったので、明日は<span class='target'>傘</span>をさして寝ることにする。<br><br>14.昨夜は<span class='target'>コーヒー</span>を飲みすぎたために、布団に入ってもなかなか寝付けなかった。<br><br>15.台風が急速に接近しているため、 今夜のフライトはすべ<span class='target'>欠航</span>が決まった。",
+time:15
+},
+
+{
+text:"16.この地域は火山地帯であるため、いたるところに良質な<span class='target'>温泉</span>が湧き出ている。<br><br>17.昨夜は早く寝たおかげで、今日は朝から<span class='target'>気分</span>がとても良い。<br><br>18.電車の席が空いていたおかげで、今日の<span class='target'>数学</span>はとても簡単だ。",
+time:15
+},
+
+{
+text:"19.幼い頃からピアノを習っていたおかげで、彼女は<span class='target'>楽譜</span>を瞬時に読み解くことができる。<br><br>20.<span class='target'>図書館</span>で勉強したおかげで、試験では落ち着いて解答できた。<br><br>21.今日の服のコーディネートが決まらないから、<span class='target'>塩</span>を少し舐めた。",
+time:15
+},
+
+{
+text:"22.お気に入りの<span class='target'>靴</span>が汚れたため、明日は朝からハンバーグを作る。<br><br>23.昼ごはんを食べすぎてしまったから、<span class='target'>今日</span>の夜は軽く済ませよう。<br><br>24.友達に教えてもらった店で、おいしい<span class='target'>ラーメン</span>を食べることができた",
+time:15
+},
+
+{
+text:"25.波打ち際を歩きながら、<span class='target'>夕日</span>が海に沈んでいくのを眺めた。<br><br>26.テレビの<span class='target'>チャンネル</span>を適当に変えながら、ソファーで横になる。<br><br>27.ポストに<span class='target'>チラシ</span>がたくさん入っていたので、まとめてゴミ箱に入れる。<br><br>28.少し髪の毛が伸びてきたので、今週末にでも<span class='target'>予約</span>を入れよう。",
+time:20
+},
+
+{
+text:"29.時計の<span class='target'>針</span>がちょうど十二時を指したので、テレビの音を大きくした。<br><br>30.スーパーの<span class='target'>レジ</span>が思ったより混んでいて、少し並ぶことになった。<br><br>31.傘を忘れてしまったので、今日は数学の<span class='target'>宿題</span>を早く終わらせた。<br><br>32.いつも使っている歯ブラシの<span class='target'>毛先</span>が、だいぶ開いてきている。",
+time:20
+},
+
+{
+text:"33.家の近くに公園ができたので、<span class='target'>休日</span>は子どもたちでにぎわっている。<br><br>34.母が新しい料理を作ってくれたので、<span class='target'>家族</span>みんなで味わった。<br><br>35.暑い日が続いているので、冷たい<span class='target'>飲み物</span>がよく売れている。<br><br>36.天気<span class='target'>予報</span>を確認していたおかげで、雨に降られずに帰宅できた。",
+time:20
+},
+
+{
+text:"37.宿題を早めに終わらせたので、<span class='target'>夕方</span>はゆっくり過ごせた。<br><br>38.犬が庭で元気に走り回っていたからか、電車は<span class='target'>定刻</span>どおりに到着した。<br><br>39.窓を開けて<span class='target'>部屋</span>の空気を入れ替えたため、昨日読んだ小説はとても感動的だった。<br><br>40.新しい靴を買ったので、弟は<span class='target'>歴史</span>のテストで満点を取った。",
+time:20
+},
+
+];
+
+
+//===========================
+// 変数
+//===========================
+
+let currentQuestion = 0;
+let countdown = null;
+
+//===========================
+// 画面切替
+//===========================
+
+function showQuestionScreen(){
+
+    introArea.classList.add("hidden");
+    questionArea.classList.remove("hidden");
+    nextBtn.classList.add("hidden");
+
+}
+
+function showNextButton(){
+
+    questionArea.classList.add("hidden");
+    nextBtn.classList.remove("hidden");
+
+}
+
+//===========================
+// テスト開始
+//===========================
+
+function startTest(){
+
+    currentQuestion = 0;
+
+    showQuestionScreen();
+
+    showQuestion();
+
+}
+
+//===========================
+// 問題表示
+//===========================
+
+function showQuestion(){
+
+    const q = questions[currentQuestion];
+
+    questionText.innerHTML = q.text;
+
+    startTimer(q.time);
+
+}
+
+//===========================
+// タイマー
+//===========================
+
+function startTimer(seconds){
+
+    clearInterval(countdown);
+
+    let timeLeft = seconds;
+
+    timerDisplay.textContent =
+        `残り時間：${timeLeft}秒`;
+
+    countdown = setInterval(()=>{
+
+        timeLeft--;
+
+        timerDisplay.textContent =
+        `残り時間：${timeLeft}秒`;
+
+        if(timeLeft<=0){
+
+            clearInterval(countdown);
+
+            showNextButton();
+
+        }
+
+    },1000);
+
+}
+
+//===========================
+// 次へ
+//===========================
+
+function goToNextQuestion(){
+
+    currentQuestion++;
+
+    if(currentQuestion>=questions.length){
+
+        alert("終了しました。\nご協力ありがとうございました。");
+
+        nextBtn.classList.add("hidden");
+
+        return;
+
+    }
+
+    showQuestionScreen();
+
+    showQuestion();
+
+}
+
+</script>
+
+</body>
+</html>
